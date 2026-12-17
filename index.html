@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Tab — Slinky Vintage</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Lora (Vintage Serif) & Inter (Clean UI Sans) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+  <!-- Custom Tailwind Configuration & Vintage Paper Styling -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Lora', 'Georgia', 'serif'],
+          },
+          colors: {
+            vintage: {
+              bg: '#EFE8D8',        /* Warm aged parchment */
+              surface: '#F7F3E8',   /* Lighter cream card surface */
+              dark: '#3B2F26',      /* Deep espresso ink */
+              muted: '#7A6855',     /* Warm sepia subtext */
+              border: '#D5C7AE',    /* Subtle tan hairline border */
+              accent: '#8C5A32',    /* Antique leather / bronze */
+              accentHover: '#704625',
+              duck: '#DE5833',      /* Classic DuckDuckGo warm orange */
+              google: '#4285F4',    /* Classic Google blue */
+            }
+          },
+          boxShadow: {
+            'vintage': '0 10px 30px -10px rgba(59, 47, 38, 0.14), 0 4px 12px -2px rgba(59, 47, 38, 0.08)',
+            'vintage-inner': 'inset 0 2px 5px rgba(59, 47, 38, 0.12)',
+            'pill': '0 2px 6px rgba(59, 47, 38, 0.18)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Subtle analog paper noise overlay + warm radial vignette matching Slinky Vintage */
+    body {
+      background-color: #EFE8D8;
+      background-image: 
+        radial-gradient(circle at 50% 42%, rgba(250, 246, 237, 0.85) 0%, rgba(231, 220, 198, 0.9) 75%, rgba(214, 199, 173, 0.95) 100%);
+      color: #3B2F26;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Fine procedural paper grain texture via inline SVG data URI */
+    .paper-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* Smooth spring transition for the engine toggle pill */
+    .slider-thumb {
+      transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #EFE8D8;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C7B69B;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between min-h-screen selection:bg-vintage-accent selection:text-vintage-surface antialiased">
+
+  <!-- Subtle Analog Paper Grain Overlay -->
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <!-- Top Ambient Header: Date & Minimal Greeting -->
+  <header class="w-full max-w-5xl mx-auto px-6 pt-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-vintage-muted text-sm z-10">
+    <div class="flex items-center gap-2.5">
+      <span class="inline-block w-2 h-2 rounded-full bg-vintage-accent/70"></span>
+      <span id="greeting-text" class="font-serif italic text-base text-vintage-dark/80">Good Afternoon</span>
+    </div>
+    <div id="date-display" class="tracking-wide uppercase text-xs font-medium text-vintage-muted">
+      Loading date...
+    </div>
+  </header>
+
+  <!-- Main Center Stage: Clock, Engine Slider, and Search Bar -->
+  <main class="w-full max-w-2xl mx-auto px-5 my-auto py-12 flex flex-col items-center z-10">
+    
+    <!-- Vintage Editorial Clock -->
+    <div class="text-center mb-8 select-none">
+      <h1 id="clock-display" class="font-serif text-5xl sm:text-7xl font-medium tracking-tight text-vintage-dark drop-shadow-sm">
+        12:00
+      </h1>
+    </div>
+
+    <!-- Search Engine Slider Toggle (DuckDuckGo vs Google) -->
+    <div class="mb-5 flex flex-col items-center">
+      <div 
+        role="group" 
+        aria-label="Select Search Engine"
+        class="relative inline-flex items-center p-1.5 rounded-full bg-[#E3D7C1] border border-vintage-border shadow-vintage-inner select-none"
+      >
+        <!-- Animated Sliding Pill Background -->
+        <div 
+          id="slider-pill" 
+          class="slider-thumb absolute top-1.5 left-1.5 w-[136px] sm:w-[148px] h-[38px] rounded-full bg-vintage-surface border border-vintage-border/80 shadow-pill pointer-events-none"
+        ></div>
+
+        <!-- Option 1: DuckDuckGo -->
+        <button 
+          type="button" 
+          id="btn-ddg"
+          onclick="setEngine('ddg')"
+          aria-pressed="true"
+          class="relative z-10 w-[136px] sm:w-[148px] h-[38px] rounded-full flex items-center justify-center gap-2 text-sm font-medium transition-colors duration-200 focus:outline-none text-vintage-dark"
+        >
+          <!-- DuckDuckGo Stylized Emblem SVG -->
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" fill="#DE5833"/>
+            <path d="M10.5 8.5C10.5 7.4 11.4 6.5 12.5 6.5C13.6 6.5 14.5 7.4 14.5 8.5C14.5 9.3 14.1 10 13.4 10.3L15.2 11.2C15.8 11.5 15.8 12.3 15.1 12.5L13.2 13.1C13.4 14.4 13.8 15.8 13.8 17H9.8C9.8 15.2 10.4 13.5 10.4 11.8C10.4 10.5 10.5 9.4 10.5 8.5Z" fill="#FFF8EE"/>
+            <circle cx="12.8" cy="8.3" r="0.7" fill="#3B2F26"/>
+          </svg>
+          <span>DuckDuckGo</span>
+        </button>
+
+        <!-- Option 2: Google -->
+        <button 
+          type="button" 
+          id="btn-google"
+          onclick="setEngine('google')"
+          aria-pressed="false"
+          class="relative z-10 w-[136px] sm:w-[148px] h-[38px] rounded-full flex items-center justify-center gap-2 text-sm font-medium transition-colors duration-200 focus:outline-none text-vintage-muted hover:text-vintage-dark"
+        >
+          <!-- Google Classic G SVG -->
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.26 0-6.02-2.2-7-5.16H1.01v3.14C3.05 21.2 7.24 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5 14.01c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.15H1.01C.37 7.43 0 8.87 0 10.39s.37 2.96 1.01 4.24l3.99-3.14v2.52Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.01 6.85l3.99 3.14c.98-2.96 3.74-5.24 7-5.24Z"/>
+          </svg>
+          <span>Google</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Search Bar Underneath -->
+    <form id="search-form" onsubmit="handleSearch(event)" class="w-full relative group">
+      <div class="relative flex items-center w-full rounded-2xl bg-vintage-surface border border-vintage-border shadow-vintage transition-all duration-200 focus-within:border-vintage-accent focus-within:ring-4 focus-within:ring-vintage-accent/15">
+        
+        <!-- Leading Search Icon -->
+        <div class="pl-5 pr-3 text-vintage-muted group-focus-within:text-vintage-accent transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </div>
+
+        <!-- Search Input -->
+        <input 
+          type="text" 
+          id="search-input"
+          autocomplete="off"
+          autofocus
+          placeholder="Search privately with DuckDuckGo..."
+          aria-label="Search query"
+          class="w-full py-4 pr-24 bg-transparent text-vintage-dark placeholder-vintage-muted/75 text-base sm:text-lg focus:outline-none font-sans"
+        />
+
+        <!-- Clear Button (Appears when typing) -->
+        <button 
+          type="button" 
+          id="clear-btn"
+          onclick="clearSearch()"
+          aria-label="Clear search"
+          class="hidden mr-2 p-1.5 rounded-full text-vintage-muted hover:text-vintage-dark hover:bg-vintage-bg transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+
+        <!-- Submit Arrow Button -->
+        <button 
+          type="submit"
+          aria-label="Submit search"
+          class="mr-2.5 px-4 py-2 rounded-xl bg-vintage-accent hover:bg-vintage-accentHover text-vintage-surface font-medium text-sm transition-all duration-150 shadow-sm active:scale-95 flex items-center gap-1.5"
+        >
+          <span>Search</span>
+        </button>
+      </div>
+    </form>
+
+    <!-- Subtle Keyboard Shortcut Hint -->
+    <div class="mt-4 flex items-center gap-3 text-xs text-vintage-muted/80 select-none">
+      <span>Press <kbd class="px-1.5 py-0.5 rounded bg-vintage-surface border border-vintage-border font-mono text-[11px] text-vintage-dark">Tab</kbd> or <kbd class="px-1.5 py-0.5 rounded bg-vintage-surface border border-vintage-border font-mono text-[11px] text-vintage-dark">Alt + S</kbd> to switch engine</span>
+    </div>
+
+    <!-- Curated Vintage Bookmarks / Quick Links Bar -->
+    <section aria-label="Quick Links" class="mt-10 w-full">
+      <div id="shortcuts-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-3">
+        <!-- Populated dynamically via JS with default links + custom link option -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Minimalist Vintage Footer -->
+  <footer class="w-full max-w-5xl mx-auto px-6 pb-6 pt-4 flex items-center justify-center gap-4 text-xs text-vintage-muted z-10">
+    <button type="button" onclick="openShortcutModal()" class="hover:text-vintage-dark underline decoration-vintage-border underline-offset-4 transition-colors">
+      + Add Shortcut
+    </button>
+    <span class="text-vintage-border">•</span>
+    <button type="button" onclick="resetShortcuts()" class="hover:text-vintage-dark transition-colors">
+      Reset Links
+    </button>
+  </footer>
+
+  <!-- Custom Modal for Adding a Shortcut (No alert/confirm used) -->
+  <div id="shortcut-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-vintage-dark/40 backdrop-blur-xs p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-vintage-surface border border-vintage-border p-6 shadow-vintage">
+      <h2 class="font-serif text-xl font-semibold text-vintage-dark mb-1">Add New Shortcut</h2>
+      <p class="text-xs text-vintage-muted mb-4">Pin a favorite site to your vintage dashboard.</p>
+      
+      <form onsubmit="saveNewShortcut(event)" class="space-y-3">
+        <div>
+          <label for="shortcut-name" class="block text-xs font-medium text-vintage-dark mb-1">Title</label>
+          <input type="text" id="shortcut-name" required placeholder="e.g., Wikipedia" class="w-full px-3.5 py-2 rounded-xl bg-vintage-bg/60 border border-vintage-border text-sm text-vintage-dark focus:outline-none focus:border-vintage-accent">
+        </div>
+        <div>
+          <label for="shortcut-url" class="block text-xs font-medium text-vintage-dark mb-1">URL</label>
+          <input type="text" id="shortcut-url" required placeholder="e.g., wikipedia.org" class="w-full px-3.5 py-2 rounded-xl bg-vintage-bg/60 border border-vintage-border text-sm text-vintage-dark focus:outline-none focus:border-vintage-accent">
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeShortcutModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-vintage-muted hover:text-vintage-dark hover:bg-vintage-bg transition-colors">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-vintage-accent hover:bg-vintage-accentHover text-vintage-surface shadow-sm transition-colors">
+            Save Shortcut
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // --- State Management ---
+    const STORAGE_KEY_ENGINE = 'slinky_vintage_engine';
+    const STORAGE_KEY_LINKS = 'slinky_vintage_shortcuts';
+
+    // Default curated links that fit a classic browsing setup
+    const DEFAULT_SHORTCUTS = [
+      { name: 'Gmail', url: 'https://mail.google.com' },
+      { name: 'YouTube', url: 'https://www.youtube.com' },
+      { name: 'Reddit', url: 'https://www.reddit.com' },
+      { name: 'Wikipedia', url: 'https://en.wikipedia.org' },
+      { name: 'GitHub', url: 'https://github.com' },
+      { name: 'Archive', url: 'https://archive.org' }
+    ];
+
+    let currentEngine = localStorage.getItem(STORAGE_KEY_ENGINE) || 'ddg';
+    let shortcuts = [];
+
+    try {
+      const savedLinks = localStorage.getItem(STORAGE_KEY_LINKS);
+      shortcuts = savedLinks ? JSON.parse(savedLinks) : [...DEFAULT_SHORTCUTS];
+    } catch (e) {
+      shortcuts = [...DEFAULT_SHORTCUTS];
+    }
+
+    // --- DOM Elements ---
+    const sliderPill = document.getElementById('slider-pill');
+    const btnDdg = document.getElementById('btn-ddg');
+    const btnGoogle = document.getElementById('btn-google');
+    const searchInput = document.getElementById('search-input');
+    const clearBtn = document.getElementById('clear-btn');
+    const shortcutsGrid = document.getElementById('shortcuts-grid');
+    const shortcutModal = document.getElementById('shortcut-modal');
+
+    // --- Engine Slider Logic ---
+    function setEngine(engine, shouldFocus = true) {
+      currentEngine = engine;
+      localStorage.setItem(STORAGE_KEY_ENGINE, engine);
+
+      const isGoogle = engine === 'google';
+
+      // Slide the pill smoothly (100% of its own width translates cleanly to the second slot)
+      sliderPill.style.transform = isGoogle ? 'translateX(100%)' : 'translateX(0%)';
+
+      // Update ARIA and text contrast states
+      btnDdg.setAttribute('aria-pressed', String(!isGoogle));
+      btnGoogle.setAttribute('aria-pressed', String(isGoogle));
+
+      if (isGoogle) {
+        btnGoogle.classList.remove('text-vintage-muted');
+        btnGoogle.classList.add('text-vintage-dark');
+        btnDdg.classList.remove('text-vintage-dark');
+        btnDdg.classList.add('text-vintage-muted');
+        searchInput.placeholder = 'Search the web with Google...';
+      } else {
+        btnDdg.classList.remove('text-vintage-muted');
+        btnDdg.classList.add('text-vintage-dark');
+        btnGoogle.classList.remove('text-vintage-dark');
+        btnGoogle.classList.add('text-vintage-muted');
+        searchInput.placeholder = 'Search privately with DuckDuckGo...';
+      }
+
+      if (shouldFocus) {
+        searchInput.focus();
+      }
+    }
+
+    function toggleEngine() {
+      setEngine(currentEngine === 'ddg' ? 'google' : 'ddg');
+    }
+
+    // --- Search Execution ---
+    function handleSearch(event) {
+      event.preventDefault();
+      const rawQuery = searchInput.value.trim();
+      if (!rawQuery) {
+        searchInput.focus();
+        return;
+      }
+
+      // Check if the user typed a direct URL (e.g., "example.com" or "https://...")
+      const isUrlPattern = /^(https?:\/\/)?([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(\/\S*)?$/;
+      if (isUrlPattern.test(rawQuery) && !rawQuery.includes(' ')) {
+        const destination = rawQuery.startsWith('http://') || rawQuery.startsWith('https://')
+          ? rawQuery
+          : `https://${rawQuery}`;
+        window.location.href = destination;
+        return;
+      }
+
+      const encoded = encodeURIComponent(rawQuery);
+      if (currentEngine === 'google') {
+        window.location.href = `https://www.google.com/search?q=${encoded}`;
+      } else {
+        window.location.href = `https://duckduckgo.com/?q=${encoded}`;
+      }
+    }
+
+    // --- Input Clear Button Visibility ---
+    searchInput.addEventListener('input', () => {
+      if (searchInput.value.length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+    });
+
+    function clearSearch() {
+      searchInput.value = '';
+      clearBtn.classList.add('hidden');
+      searchInput.focus();
+    }
+
+    // --- Keyboard Shortcuts (Alt+S to toggle engine) ---
+    document.addEventListener('keydown', (e) => {
+      if (e.altKey && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        toggleEngine();
+      }
+      if (e.key === 'Escape' && !shortcutModal.classList.contains('hidden')) {
+        closeShortcutModal();
+      }
+    });
+
+    // --- Live Vintage Clock & Greeting ---
+    function updateClockAndGreeting() {
+      const now = new Date();
+      
+      // Format Time (12-hour or 24-hour clean display)
+      let hours = now.getHours();
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      
+      // Greeting based on hour
+      let greeting = 'Good Evening';
+      if (hours >= 5 && hours < 12) greeting = 'Good Morning';
+      else if (hours >= 12 && hours < 17) greeting = 'Good Afternoon';
+      document.getElementById('greeting-text').textContent = greeting;
+
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      hours = hours ? hours : 12; // 0 becomes 12
+      document.getElementById('clock-display').innerHTML = `${hours}:${minutes}<span class="text-xl sm:text-2xl font-sans font-normal text-vintage-muted ml-2">${ampm}</span>`;
+
+      // Format Date (e.g., Wednesday, December 16)
+      const options = { weekday: 'long', month: 'long', day: 'numeric' };
+      document.getElementById('date-display').textContent = now.toLocaleDateString('en-US', options);
+    }
+
+    // --- Shortcuts Rendering & Management ---
+    function renderShortcuts() {
+      shortcutsGrid.innerHTML = '';
+
+      shortcuts.forEach((item, index) => {
+        let domain = '';
+        try {
+          domain = new URL(item.url).hostname;
+        } catch {
+          domain = item.url;
+        }
+
+        const card = document.createElement('div');
+        card.className = 'group relative flex flex-col items-center';
+
+        // Favicon via Google's public favicon service with letter fallback
+        const faviconUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+        const initial = item.name.charAt(0).toUpperCase();
+
+        card.innerHTML = `
+          <a href="${item.url}" class="w-full flex flex-col items-center justify-center p-3 rounded-2xl bg-vintage-surface/75 hover:bg-vintage-surface border border-vintage-border/80 hover:border-vintage-accent/50 shadow-xs hover:shadow-vintage transition-all duration-200 hover:-translate-y-0.5">
+            <div class="w-9 h-9 rounded-xl bg-vintage-bg border border-vintage-border/60 flex items-center justify-center mb-2 overflow-hidden">
+              <img 
+                src="${faviconUrl}" 
+                alt="${item.name}" 
+                class="w-5 h-5 object-contain sepia-[.25]"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <span class="hidden w-full h-full items-center justify-center font-serif font-semibold text-sm text-vintage-accent">${initial}</span>
+            </div>
+            <span class="text-xs font-medium text-vintage-dark truncate max-w-[84px]">${item.name}</span>
+          </a>
+          <button 
+            type="button"
+            onclick="removeShortcut(${index})"
+            title="Remove ${item.name}"
+            aria-label="Remove ${item.name}"
+            class="opacity-0 group-hover:opacity-100 focus:opacity-100 absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-vintage-dark text-vintage-surface text-[10px] flex items-center justify-center shadow-sm hover:bg-red-800 transition-opacity"
+          >
+            ✕
+          </button>
+        `;
+        shortcutsGrid.appendChild(card);
+      });
+    }
+
+    function openShortcutModal() {
+      shortcutModal.classList.remove('hidden');
+      shortcutModal.classList.add('flex');
+      document.getElementById('shortcut-name').focus();
+    }
+
+    function closeShortcutModal() {
+      shortcutModal.classList.add('hidden');
+      shortcutModal.classList.remove('flex');
+      document.getElementById('shortcut-name').value = '';
+      document.getElementById('shortcut-url').value = '';
+    }
+
+    function saveNewShortcut(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('shortcut-name').value.trim();
+      let urlInput = document.getElementById('shortcut-url').value.trim();
+
+      if (!nameInput || !urlInput) return;
+
+      if (!urlInput.startsWith('http://') && !urlInput.startsWith('https://')) {
+        urlInput = 'https://' + urlInput;
+      }
+
+      shortcuts.push({ name: nameInput, url: urlInput });
+      localStorage.setItem(STORAGE_KEY_LINKS, JSON.stringify(shortcuts));
+      renderShortcuts();
+      closeShortcutModal();
+    }
+
+    function removeShortcut(index) {
+      shortcuts.splice(index, 1);
+      localStorage.setItem(STORAGE_KEY_LINKS, JSON.stringify(shortcuts));
+      renderShortcuts();
+    }
+
+    function resetShortcuts() {
+      shortcuts = [...DEFAULT_SHORTCUTS];
+      localStorage.setItem(STORAGE_KEY_LINKS, JSON.stringify(shortcuts));
+      renderShortcuts();
+    }
+
+    // --- Initialization ---
+    window.addEventListener('DOMContentLoaded', () => {
+      setEngine(currentEngine, false);
+      updateClockAndGreeting();
+      setInterval(updateClockAndGreeting, 1000);
+      renderShortcuts();
+      
+      // Ensure input is focused for immediate typing on New Tab
+      setTimeout(() => searchInput.focus(), 50);
+    });
+  </script>
+</body>
+</html>
